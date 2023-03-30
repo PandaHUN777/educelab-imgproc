@@ -1,0 +1,12 @@
+stages: [test]
+
+test:
+  stage: test
+  before_script:
+    - python3 -m pip install --upgrade pip setuptools wheel
+  script:
+    - python3 -m pip install .
+  parallel:
+    matrix:
+      - VERSION: ["3.9", "3.10", "3.11"]
+  image: python:${VERSION}
