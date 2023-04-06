@@ -7,19 +7,37 @@ from skimage import exposure
 List2F = Sequence[float, float, ...]
 
 clahe = exposure.equalize_adapthist
+"""Contrast limited adaptive histogram equalization (CLAHE).
+
+See: `skimage.exposure.equalize_adapthist() <https://scikit-image.org/docs/stable/api/skimage.exposure.html#skimage.exposure.equalize_adapthist>`_
+"""
 
 clip = np.clip
+"""Clip image values to a range."""
 
 
-def stretch_percentile(img, min_perc, max_perc, **kwargs):
-    min_val = np.percentile(img, min_perc)
-    max_val = np.percentile(img, max_perc)
-    return exposure.rescale_intensity(img, in_range=(min_val, max_val), *kwargs)
+def stretch(image, a_min, a_max, **kwargs):
+    """Linearly rescale the provided min/max range to the dynamic range of the
+    image.
+    """
+    return exposure.rescale_intensity(image, in_range=(a_min, a_max), *kwargs)
+
+
+def stretch_percentile(image, min_perc, max_perc, **kwargs):
+    """Linearly rescale the provided percentile range to the dynamic range of
+    the image.
+    """
+    min_val = np.percentile(image, min_perc)
+    max_val = np.percentile(image, max_perc)
+    return exposure.rescale_intensity(image, in_range=(min_val, max_val), *kwargs)
 
 
 def stretch_binned_percentile(image, percent: Union[float, List2F, None] = None,
                               bins=256, **kwargs):
-    """Binned percentile saturation enhancement ala ImageJ"""
+    """Alternative version of
+    :func:`~educelab.imgproc.enhance.stretch_percentile` that uses percentiles
+    calculated from intensity binning.
+    """
     if percent is None:
         percent = (.35, .35)
     elif isinstance(percent, float):

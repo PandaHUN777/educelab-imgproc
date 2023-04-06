@@ -2,10 +2,21 @@ import numpy as np
 from sklearn.decomposition import IncrementalPCA, PCA
 
 
-def fit(x, components: int = None, batch_size: int = None,
-        incremental: bool = False, roi=None):
+def fit(x, components: int = None, incremental: bool = False,
+        batch_size: int = None, roi=None):
+    """Calculate the first N principal components transforms for :code:`x`.
+
+    :param x: Multichannel image of shape :code:`(C, H, W)`.
+    :param components: Number of components to compute. Must be in the range
+           :code:`1 < components <= C`.
+    :param incremental: If :code:`True`, use Incremental PCA. Faster for large
+           datasets at the expense of a slight decrease in accuracy.
+    :param batch_size: Size of the input batch when using Incremental PCA.
+    :param roi: If provided, only fit to the given region-of-interest.
+    :return: The fitted PCA instance.
+    """
     # Validate number of components
-    if components is not None and not (1 < components < x.shape[0]):
+    if components is not None and not (1 < components <= x.shape[0]):
         raise ValueError(f'Requested components ({components}) outside '
                          f'range [1, {x.shape[0]}]')
 
@@ -29,7 +40,13 @@ def fit(x, components: int = None, batch_size: int = None,
     return pca
 
 
-def apply_transform(x, pca):
+def apply_transform(x, pca) -> np.ndarray:
+    """Apply precomputed PCA transforms to a multichannel image.
+
+    :param x: Multichannel input image.
+    :param pca: PCA instance returned by :func:`~educelab.imgproc.pca.fit`.
+    :return: The transformed image.
+    """
     # Transform images
     x_flat = x.reshape((x.shape[0], -1))
     x_flat = np.swapaxes(x_flat, 0, 1)
