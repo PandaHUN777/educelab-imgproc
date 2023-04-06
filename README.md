@@ -1,4 +1,4 @@
-# educelab-imgproc
+# EduceLab Image Processing
 
 `educelab-imgproc` is a Python module for performing common image
 processing tasks. This module is largely a collection of wrapper functions
