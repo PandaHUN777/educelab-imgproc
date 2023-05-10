@@ -10,5 +10,6 @@ API
    modules/correction
    modules/enhance
    modules/exiftool
+   modules/filters
    modules/pca
    modules/roi
