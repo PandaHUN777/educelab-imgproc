@@ -47,7 +47,7 @@ def curves(image, x, y=None, **kwargs):
         y = x[..., 1]
         x = x[..., 0]
     else:
-        y = np.ndarray(y)
+        y = np.array(y)
         if x.ndim != 1 or y.ndim != 1:
             raise ValueError('x and y must be of shape (n,)')
         elif x.shape != y.shape:
