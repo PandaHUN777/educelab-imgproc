@@ -8,6 +8,8 @@
 
 import sys
 from pathlib import Path
+from importlib import metadata
+
 module_path = Path('../../src/').resolve()
 sys.path.insert(0, str(module_path))
 
@@ -15,7 +17,9 @@ sys.path.insert(0, str(module_path))
 project = 'educelab-imgproc'
 copyright = '2023, EduceLab'
 author = 'EduceLab'
-release = '0.3.1'
+release = metadata.version('educelab.imgproc')
+version = '.'.join(release.split('.')[:2])
+
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
@@ -24,6 +28,13 @@ extensions = [
     'sphinx.ext.autodoc',
     'sphinx_rtd_theme'
 ]
+
+autodoc_type_aliases = {
+    'CommandStrList': 'CommandStrList',
+    'Command': 'Command',
+    'CommandList': 'CommandList',
+    'Pipeline': 'Pipeline'
+}
 
 templates_path = ['_templates']
 exclude_patterns = []

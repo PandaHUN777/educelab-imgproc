@@ -12,4 +12,6 @@ API
    modules/exiftool
    modules/filters
    modules/pca
+   modules/pipeline
+   modules/properties
    modules/roi
