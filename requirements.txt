@@ -1,3 +1,4 @@
+educelab-cmdparse>=0.2
 imageio
 numpy
 scipy

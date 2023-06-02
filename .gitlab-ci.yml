@@ -7,6 +7,7 @@ test:
     - python3 -m pip install --upgrade pip setuptools wheel
   script:
     - python3 -m pip install .
+    - python3 -m unittest discover -v -s src/tests/
   parallel:
     matrix:
       - VERSION: ["3.9", "3.10", "3.11"]
