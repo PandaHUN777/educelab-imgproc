@@ -1,6 +1,7 @@
+import json
 import subprocess
 from pathlib import Path
-from typing import List
+from typing import List, Dict, Union
 
 
 def write(file: Path, tags: List[str]):
@@ -56,3 +57,30 @@ def copy_all(src: Path, dest: Path, extra_tags: List[str] = None,
 
     # Run exiftool
     subprocess.run(cmd, check=True)
+
+
+def read_tags(file: Union[Path, List[Path]], tags: List[str] = None) -> List[Dict]:
+    """Get metadata tags for a file or list of files.
+
+    :param file: Path or list of Paths to image files
+    :param tags: List of ExifTool tag strings, e.g. '[-ExposureTime, -ISO]'
+    :return: List of dicts containing tag values, one dict for each input path
+    """
+    # Setup metadata request
+    cmd = ['exiftool', '-J']
+
+    # Append all the other tags
+    if tags is not None:
+        cmd.extend(tags)
+
+    # Append all input files
+    if isinstance(file, Path):
+        cmd.append(str(file))
+    elif isinstance(file, list):
+        cmd.extend([str(f) for f in file])
+
+    # Run exiftool
+    res = subprocess.run(cmd, check=True, capture_output=True, text=True)
+
+    # Convert from JSON
+    return json.loads(res.stdout)
