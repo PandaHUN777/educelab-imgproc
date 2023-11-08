@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import List, Dict, Union
 
 
-def write(file: Path, tags: List[str]):
+def write(file: Union[str, Path], tags: List[str]):
     """Write image metadata tags to an image file using ExifTool. Existing file
     will be overwritten.
 
@@ -21,8 +21,8 @@ def write(file: Path, tags: List[str]):
     subprocess.run(cmd, check=True)
 
 
-def copy_all(src: Path, dest: Path, extra_tags: List[str] = None,
-             overwrite=True):
+def copy_all(src: Union[str, Path], dest: Union[str, Path],
+             extra_tags: List[str] = None, overwrite=True):
     """Copy tag metadata from source image to destination image.
 
     :param src: Path to image file containing source metadata.
@@ -59,7 +59,8 @@ def copy_all(src: Path, dest: Path, extra_tags: List[str] = None,
     subprocess.run(cmd, check=True)
 
 
-def read_tags(file: Union[Path, List[Path]], tags: List[str] = None) -> List[Dict]:
+def read_tags(file: Union[str, Path, List[Path]], tags: List[str] = None) -> \
+List[Dict]:
     """Get metadata tags for a file or list of files.
 
     :param file: Path or list of Paths to image files
@@ -74,10 +75,14 @@ def read_tags(file: Union[Path, List[Path]], tags: List[str] = None) -> List[Dic
         cmd.extend(tags)
 
     # Append all input files
+    if isinstance(file, str):
+        cmd.append(file)
     if isinstance(file, Path):
         cmd.append(str(file))
     elif isinstance(file, list):
         cmd.extend([str(f) for f in file])
+    else:
+        raise ValueError(f'Unsupported type for argument file: {type(file)}')
 
     # Run exiftool
     res = subprocess.run(cmd, check=True, capture_output=True, text=True)
