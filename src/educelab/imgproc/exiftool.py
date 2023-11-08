@@ -60,11 +60,11 @@ def copy_all(src: Union[str, Path], dest: Union[str, Path],
 
 
 def read_tags(file: Union[str, Path, List[Path]], tags: List[str] = None) -> \
-List[Dict]:
+        List[Dict]:
     """Get metadata tags for a file or list of files.
 
     :param file: Path or list of Paths to image files
-    :param tags: List of ExifTool tag strings, e.g. '[-ExposureTime, -ISO]'
+    :param tags: List of ExifTool tag strings, e.g. :code:`[-ExposureTime, -ISO]`
     :return: List of dicts containing tag values, one dict for each input path
     """
     # Setup metadata request
