@@ -1,5 +1,6 @@
 import numpy as np
-from skimage import img_as_float32, img_as_ubyte, img_as_uint
+
+from educelab.imgproc.properties import dynamic_range
 
 
 def as_dtype(image, dtype) -> np.ndarray:
@@ -11,11 +12,14 @@ def as_dtype(image, dtype) -> np.ndarray:
            :code:`np.uint16`, :code:`np.float32`.
     :return: Converted image.
     """
-    if dtype == np.uint8:
-        image = np.clip(image, a_min=-1., a_max=1.)
-        return img_as_ubyte(image)
-    elif dtype == np.uint16:
-        image = np.clip(image, a_min=-1., a_max=1.)
-        return img_as_uint(image)
-    elif dtype == np.float32:
-        return img_as_float32(image)
+    if image.dtype == dtype:
+        return image
+
+    in_min, in_max = (float(x) for x in dynamic_range(image))
+    out_min, out_max = (float(x) for x in dynamic_range(dtype))
+
+    if image.dtype in (np.float32, np.float64):
+        image = np.clip(image, a_min=0., a_max=1.)
+
+    image = out_min + (image - in_min) * (out_max - out_min) / (in_max - in_min)
+    return image.astype(dtype)
