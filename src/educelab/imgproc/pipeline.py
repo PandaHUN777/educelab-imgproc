@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import argparse
 import textwrap
 from functools import partial
@@ -7,7 +8,7 @@ from typing import Callable, List, Tuple, Dict
 from educelab.cmdparse import parse, parse_parameter_list
 from numpy.typing import ArrayLike
 
-from .adjust import brightness_contrast, exposure, shadows
+from .adjust import brightness_contrast, exposure, shadows, shadows_highlights
 from .correction import gamma_correction, normalize
 from .enhance import clahe, clip, curves, stretch, stretch_percentile
 from .filters import sharpen
@@ -26,6 +27,7 @@ _fn_map = {
     'gamma': gamma_correction,
     'normalize': normalize,
     'shadows': shadows,
+    'shadows-highlights': shadows_highlights,
     'sharpen': sharpen,
     'stretch': stretch,
     'pstretch': stretch_percentile
@@ -40,8 +42,8 @@ def commands_description() -> str:
     \t\t\tContrast Limited Adaptive Histogram Equalization
     -clip{=MIN{,MAX}}
     \t\t\tClip values to range
-    -curves
-    \t\t\tCurves enhancement. Currently a preset enhancement curve.
+    -curves{=X0,Y0:X1,Y1:...:Xn,Yn}
+    \t\t\tCurves enhancement. Provide a series of semicolon separated XY pairs.
     -exposure{=VAL}
     \t\t\tAdjust image exposure
     -gamma{=GAMMA{,GAIN}}
@@ -50,6 +52,8 @@ def commands_description() -> str:
     \t\t\tLinear contrast stretch to data min/max
     -shadows=VAL
     \t\t\tAdjust shadow brightness
+    -shadows-highlights=SHADOWS,HIGHLIGHTS{,COMPRESS}
+    \t\t\tAdjust shadows and highlights
     -sharpen{=RADIUS{,AMOUNT}}
     \t\t\tUnsharp masking filter
     -stretch=MIN,MAX
@@ -83,10 +87,17 @@ class Parsers:
 
     @staticmethod
     def curves(sep, val):
-        if sep != '' or val != '':
-            raise ValueError('-curves does not take parameters')
-        # TODO: currently a hardcoded enhancement curve
-        return {'x': [[0., 0.], [0.207, 0.118], [0.513, 0.473], [1., 1.]]}
+        if val == '':
+            return {'x': [[0., 0.], [0.207, 0.118], [0.513, 0.473], [1., 1.]]}
+
+        node_list = val.split(':')
+        node_list = [n.split(',') for n in node_list]
+        for idx, n in enumerate(node_list):
+            if len(n) != 2:
+                raise ValueError(f'Unsupported curves parameter: {",".join(n)}')
+        node_list = [[float(n[0]), float(n[1])] for n in node_list]
+
+        return {'x': node_list}
 
     @staticmethod
     def exposure(sep, val):
@@ -111,6 +122,12 @@ class Parsers:
     def shadows(sep, val):
         return parse_parameter_list(val, ['val'], [float], num_required=1,
                                     mode='+')
+
+    @staticmethod
+    def shadows_highlights(sep, val):
+        return parse_parameter_list(val, ['shadows_gain', 'highlights_gain',
+                                          'compress'], [float, float, float],
+                                    num_required=2, mode='+')
 
     @staticmethod
     def sharpen(sep, val):

@@ -18,6 +18,19 @@ This project is available on PyPI:
 python3 -m pip install educelab-imgproc
 ```
 
+### GUI (Work in progress)
+
+This package comes with a basic image editor for testing the various processing 
+functions. To run:
+
+```shell
+# Install this module with GUI dependencies
+python -m pip install educelab-imgproc[gui]
+
+# Run the GUI
+el_imgproc
+```
+
 ## API Documentation
 
 Visit our API documentation [here](https://educelab.gitlab.io/educelab-imgproc/).
