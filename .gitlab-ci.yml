@@ -27,22 +27,22 @@ test:
     paths:
       - public
 
-pages:
-  extends: .pages
-  environment:
-    name: release
-    url: "https://$CI_PROJECT_NAMESPACE.gitlab.io/$CI_PROJECT_NAME/"
-  only:
-    - develop
-
-pages:review:
-  extends: .pages
-  variables:
-    PUBLIC_URL: "/-/$CI_PROJECT_NAME/-/jobs/$CI_JOB_ID/artifacts/public"
-  environment:
-    name: $CI_COMMIT_REF_SLUG
-    url: "https://$CI_PROJECT_NAMESPACE.gitlab.io/-/$CI_PROJECT_NAME/-/jobs/$CI_JOB_ID/artifacts/public/index.html"
-  rules:
-    - if: $CI_MERGE_REQUEST_ID
-  artifacts:
-    expire_in: 1 day
+#pages:
+#  extends: .pages
+#  environment:
+#    name: release
+#    url: "https://$CI_PROJECT_NAMESPACE.gitlab.io/$CI_PROJECT_NAME/"
+#  only:
+#    - develop
+#
+#pages:review:
+#  extends: .pages
+#  variables:
+#    PUBLIC_URL: "/-/$CI_PROJECT_NAME/-/jobs/$CI_JOB_ID/artifacts/public"
+#  environment:
+#    name: $CI_COMMIT_REF_SLUG
+#    url: "https://$CI_PROJECT_NAMESPACE.gitlab.io/-/$CI_PROJECT_NAME/-/jobs/$CI_JOB_ID/artifacts/public/index.html"
+#  rules:
+#    - if: $CI_MERGE_REQUEST_ID
+#  artifacts:
+#    expire_in: 1 day
