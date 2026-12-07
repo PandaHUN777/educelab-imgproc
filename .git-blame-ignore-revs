@@ -1,2 +1,3 @@
-# Apply ruff format
-0cf34c17fc1171ce0fa32119e33de3aaaf188971
+# Adopt the educelab-pymodule template (#4): squash of ruff format with
+# packaging and lint changes
+50aa1df1769dda598cd30348711a5abfc1c8970a
