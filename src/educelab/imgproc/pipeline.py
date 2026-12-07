@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import argparse
 import textwrap
+from collections.abc import Callable
 from functools import partial
-from typing import Callable, List, Tuple, Dict
 
 from educelab.cmdparse import parse, parse_parameter_list
 from numpy.typing import ArrayLike
@@ -13,24 +13,24 @@ from .correction import gamma_correction, normalize
 from .enhance import clahe, clip, curves, stretch, stretch_percentile
 from .filters import sharpen
 
-CommandStrList = List[str]
-Command = Tuple[str, Dict]
-CommandList = List[Command]
+CommandStrList = list[str]
+Command = tuple[str, dict]
+CommandList = list[Command]
 Pipeline = Callable[[ArrayLike], ArrayLike]
 
 _fn_map = {
-    'brightness-contrast': brightness_contrast,
-    'clahe': clahe,
-    'clip': clip,
-    'curves': curves,
-    'exposure': exposure,
-    'gamma': gamma_correction,
-    'normalize': normalize,
-    'shadows': shadows,
-    'shadows-highlights': shadows_highlights,
-    'sharpen': sharpen,
-    'stretch': stretch,
-    'pstretch': stretch_percentile
+    "brightness-contrast": brightness_contrast,
+    "clahe": clahe,
+    "clip": clip,
+    "curves": curves,
+    "exposure": exposure,
+    "gamma": gamma_correction,
+    "normalize": normalize,
+    "shadows": shadows,
+    "shadows-highlights": shadows_highlights,
+    "sharpen": sharpen,
+    "stretch": stretch,
+    "pstretch": stretch_percentile,
 }
 
 
@@ -68,82 +68,87 @@ class Parsers:
 
     @staticmethod
     def brightness_contrast(sep, val):
-        defaults = {'b': 0., 'c': 0.}
-        parsed = parse_parameter_list(val, ['b', 'c'], [float, float],
-                                      num_required=1, mode='+')
+        defaults = {"b": 0.0, "c": 0.0}
+        parsed = parse_parameter_list(
+            val, ["b", "c"], [float, float], num_required=1, mode="+"
+        )
         return defaults | parsed
 
     @staticmethod
     def clahe(sep, val):
-        defaults = {'kernel_size': None, 'nbins': 256}
-        parsed = parse_parameter_list(val, ['kernel_size', 'nbins'], [int, int])
+        defaults = {"kernel_size": None, "nbins": 256}
+        parsed = parse_parameter_list(val, ["kernel_size", "nbins"], [int, int])
         return defaults | parsed
 
     @staticmethod
     def clip(sep, val):
-        defaults = {'a_min': 0., 'a_max': 1.}
-        parsed = parse_parameter_list(val, ['a_min', 'a_max'], [float, float])
+        defaults = {"a_min": 0.0, "a_max": 1.0}
+        parsed = parse_parameter_list(val, ["a_min", "a_max"], [float, float])
         return defaults | parsed
 
     @staticmethod
     def curves(sep, val):
-        if val == '':
-            return {'x': [[0., 0.], [0.207, 0.118], [0.513, 0.473], [1., 1.]]}
+        if val == "":
+            return {"x": [[0.0, 0.0], [0.207, 0.118], [0.513, 0.473], [1.0, 1.0]]}
 
-        node_list = val.split(':')
-        node_list = [n.split(',') for n in node_list]
-        for idx, n in enumerate(node_list):
+        node_list = val.split(":")
+        node_list = [n.split(",") for n in node_list]
+        for _idx, n in enumerate(node_list):
             if len(n) != 2:
-                raise ValueError(f'Unsupported curves parameter: {",".join(n)}')
+                raise ValueError(f"Unsupported curves parameter: {','.join(n)}")
         node_list = [[float(n[0]), float(n[1])] for n in node_list]
 
-        return {'x': node_list}
+        return {"x": node_list}
 
     @staticmethod
     def exposure(sep, val):
-        defaults = {'val': 1.}
-        parsed = parse_parameter_list(val, ['val'], [float])
+        defaults = {"val": 1.0}
+        parsed = parse_parameter_list(val, ["val"], [float])
         return defaults | parsed
 
     @staticmethod
     def gamma(sep, val):
-        defaults = {'gamma': 1., 'gain': 1.}
-        parsed = parse_parameter_list(val, ['gamma', 'gain'],
-                                      [float, float])
+        defaults = {"gamma": 1.0, "gain": 1.0}
+        parsed = parse_parameter_list(val, ["gamma", "gain"], [float, float])
         return defaults | parsed
 
     @staticmethod
     def normalize(sep, val):
-        if sep != '' or val != '':
-            raise ValueError('-normalize does not take parameters')
+        if sep != "" or val != "":
+            raise ValueError("-normalize does not take parameters")
         return {}
 
     @staticmethod
     def shadows(sep, val):
-        return parse_parameter_list(val, ['val'], [float], num_required=1,
-                                    mode='+')
+        return parse_parameter_list(val, ["val"], [float], num_required=1, mode="+")
 
     @staticmethod
     def shadows_highlights(sep, val):
-        return parse_parameter_list(val, ['shadows_gain', 'highlights_gain',
-                                          'compress'], [float, float, float],
-                                    num_required=2, mode='+')
+        return parse_parameter_list(
+            val,
+            ["shadows_gain", "highlights_gain", "compress"],
+            [float, float, float],
+            num_required=2,
+            mode="+",
+        )
 
     @staticmethod
     def sharpen(sep, val):
-        defaults = {'radius': 1., 'amount': 1.}
-        parsed = parse_parameter_list(val, ['radius', 'amount'], [float, float])
+        defaults = {"radius": 1.0, "amount": 1.0}
+        parsed = parse_parameter_list(val, ["radius", "amount"], [float, float])
         return defaults | parsed
 
     @staticmethod
     def stretch(sep, val):
-        return parse_parameter_list(val, ['a_min', 'a_max'], [float, float],
-                                    num_required=2, mode='+')
+        return parse_parameter_list(
+            val, ["a_min", "a_max"], [float, float], num_required=2, mode="+"
+        )
 
     @staticmethod
     def pstretch(sep, val):
-        return parse_parameter_list(val, ['min_perc', 'max_perc'],
-                                    [float, float], num_required=2, mode='+')
+        return parse_parameter_list(
+            val, ["min_perc", "max_perc"], [float, float], num_required=2, mode="+"
+        )
 
 
 def build_pipeline(cmd_list: CommandList) -> Pipeline:
@@ -153,7 +158,7 @@ def build_pipeline(cmd_list: CommandList) -> Pipeline:
     :return: Pipeline callable function.
     """
     pipeline = []
-    for (cmd, kwargs) in cmd_list:
+    for cmd, kwargs in cmd_list:
         fn = partial(_fn_map[cmd], **kwargs)
         pipeline.append(fn)
 
@@ -165,7 +170,7 @@ def build_pipeline(cmd_list: CommandList) -> Pipeline:
     return pipeline_fn
 
 
-def parse_and_build(cmd_strs: CommandStrList) -> Tuple[Pipeline, CommandList]:
+def parse_and_build(cmd_strs: CommandStrList) -> tuple[Pipeline, CommandList]:
     """Parse command arguments and build the pipeline function.
 
     :param cmd_strs: List of commands returned by argparse.
@@ -180,7 +185,7 @@ def add_parser_enhancement_group(parser):
     """Adds the enhancement commands group and positional arguments to the
     given parser."""
     parser.formatter_class = argparse.RawDescriptionHelpFormatter
-    opts = parser.add_argument_group('enhancement commands')
-    opts.add_argument('commands', metavar='CMD', nargs='*')
+    opts = parser.add_argument_group("enhancement commands")
+    opts.add_argument("commands", metavar="CMD", nargs="*")
     opts.description = commands_description()
     return opts

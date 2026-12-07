@@ -1,7 +1,49 @@
-from .adjust import (brightness, brightness_contrast, contrast, exposure,
-                     shadows_highlights, shadows)
-from .conversion import (as_dtype, uint_to_dtype)
-from .correction import (flatfield_correction, gamma_correction, normalize)
-from .enhance import (clahe, clip, curves, stretch, stretch_percentile, stretch_binned_percentile)
-from .filters import (sharpen)
-from .properties import (dynamic_range)
+from importlib.metadata import PackageNotFoundError, version
+
+from .adjust import (
+    brightness,
+    brightness_contrast,
+    contrast,
+    exposure,
+    shadows,
+    shadows_highlights,
+)
+from .conversion import as_dtype, uint_to_dtype
+from .correction import flatfield_correction, gamma_correction, normalize
+from .enhance import (
+    clahe,
+    clip,
+    curves,
+    stretch,
+    stretch_binned_percentile,
+    stretch_percentile,
+)
+from .filters import sharpen
+from .properties import dynamic_range
+
+__all__ = [
+    "as_dtype",
+    "brightness",
+    "brightness_contrast",
+    "clahe",
+    "clip",
+    "contrast",
+    "curves",
+    "dynamic_range",
+    "exposure",
+    "flatfield_correction",
+    "gamma_correction",
+    "normalize",
+    "shadows",
+    "shadows_highlights",
+    "sharpen",
+    "stretch",
+    "stretch_binned_percentile",
+    "stretch_percentile",
+    "uint_to_dtype",
+]
+
+try:
+    __version__ = version("educelab-imgproc")
+except PackageNotFoundError:
+    __version__ = "0.0.0"
