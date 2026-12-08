@@ -4,6 +4,8 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 from skimage import exposure
 
+from educelab.imgproc.conversion import as_dtype
+
 List2F = Sequence[float, float, ...]
 
 clahe = exposure.equalize_adapthist
@@ -109,3 +111,82 @@ def stretch_binned_percentile(
 
     # rescale and return
     return exposure.rescale_intensity(image, in_range=(c, d), **kwargs)
+
+
+def dstretch(
+    image,
+    mode: str = "correlation",
+    target_mean: float | Sequence[float] | None = None,
+    target_sigma: float | Sequence[float] | None = None,
+) -> np.ndarray:
+    """Decorrelation stretch.
+
+    Removes the correlation between channels, then gives each channel the
+    target mean and standard deviation. This exaggerates subtle color
+    differences while keeping hues close to the original. Follows MATLAB's
+    `decorrstretch <https://www.mathworks.com/help/images/ref/decorrstretch.html>`_.
+
+    The result is not clipped and often falls outside [0, 1]. Follow it with
+    :py:func:`clip` or a contrast stretch such as :py:func:`stretch_percentile`.
+
+    :param image: Image with channels on the last axis (at least two color
+        channels). As elsewhere in the library, the last of 2 or 4 channels is
+        alpha: it is passed through unchanged, so gray+alpha is rejected.
+        Integer images are converted to float first.
+    :param mode: ``"correlation"`` (default) standardizes the channels before
+        decorrelating, so channels with large variance don't dominate.
+        ``"covariance"`` decorrelates the raw channels.
+    :param target_mean: Output mean, per channel or one value for all.
+        Defaults to the input's channel means.
+    :param target_sigma: Output standard deviation, per channel or one value
+        for all. Defaults to the input's channel standard deviations.
+    :return: Float image with the same shape as the input.
+    """
+    if mode not in ("correlation", "covariance"):
+        raise ValueError(f"Unsupported dstretch mode: {mode}")
+    alpha = None
+    if image.ndim == 3 and image.shape[-1] in (2, 4):
+        image, alpha = image[..., :-1], image[..., -1:]
+    if image.ndim < 3 or image.shape[-1] < 2:
+        raise ValueError("dstretch requires at least two color channels")
+
+    if np.issubdtype(image.dtype, np.floating):
+        out_dtype = image.dtype
+    else:
+        image = as_dtype(image, np.float64)
+        alpha = None if alpha is None else as_dtype(alpha, np.float64)
+        out_dtype = np.float64
+
+    channels = image.shape[-1]
+    a = image.reshape(-1, channels).astype(np.float64)
+    if a.shape[0] < 2:
+        raise ValueError("dstretch requires at least two pixels")
+    if not np.isfinite(a).all():
+        raise ValueError("dstretch requires finite pixel values")
+    mean = a.mean(axis=0)
+    cov = np.cov(a, rowvar=False)
+    sigma = np.sqrt(np.diag(cov))
+    if np.any(sigma == 0):
+        raise ValueError("dstretch requires every channel to vary")
+
+    mat = cov / np.outer(sigma, sigma) if mode == "correlation" else cov
+
+    # Symmetric whitening along the principal axes; a floor on the
+    # eigenvalues keeps perfectly correlated channels finite.
+    eigval, eigvec = np.linalg.eigh(mat)
+    eigval = np.maximum(eigval, np.finfo(np.float64).eps * eigval.max())
+    t = eigvec @ np.diag(1 / np.sqrt(eigval)) @ eigvec.T
+    if mode == "correlation":
+        t = t / sigma
+
+    tgt_mean = mean if target_mean is None else target_mean
+    tgt_sigma = sigma if target_sigma is None else target_sigma
+    tgt_mean = np.broadcast_to(np.asarray(tgt_mean, dtype=np.float64), (channels,))
+    tgt_sigma = np.broadcast_to(np.asarray(tgt_sigma, dtype=np.float64), (channels,))
+    t = tgt_sigma[:, None] * t
+
+    b = tgt_mean + (a - mean) @ t.T
+    out = b.reshape(image.shape).astype(out_dtype)
+    if alpha is not None:
+        out = np.concatenate([out, alpha.astype(out_dtype)], axis=-1)
+    return out
