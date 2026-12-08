@@ -24,8 +24,10 @@ def ndarray_to_qimage(image: np.ndarray) -> QImage:
         image = np.concatenate((image, image, image), axis=-1)
         pix_fmt = QImage.Format.Format_RGB888
     elif cns == 2:
-        a = image[..., 1:2]
-        y = (image[..., 0] * (a / max_x)).astype(image.dtype)
+        # Keep the channel axis and defer rounding until conversion to uint8.
+        normalized = image / max_x
+        a = normalized[..., 1:2]
+        y = normalized[..., 0:1] * a
         image = np.concatenate((y, y, y, a), axis=-1)
         pix_fmt = QImage.Format.Format_ARGB32
     elif cns == 3:

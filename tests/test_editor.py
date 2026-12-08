@@ -2,6 +2,7 @@ import os
 import subprocess
 import sys
 
+import numpy as np
 import pytest
 
 pytest.importorskip("PySide6")
@@ -69,3 +70,29 @@ def test_main_window_closes_without_errors(script, tmp_path):
     assert res.returncode == 0
     assert "Traceback" not in res.stderr
     assert (tmp_path / "EduceLab" / "ImgProc.ini").is_file()
+
+
+@pytest.mark.parametrize(
+    ("dtype", "scale"),
+    [(np.uint8, 1), (np.uint16, 257), (np.float32, 1 / 255)],
+)
+def test_gray_alpha_preview_rounds_each_pixel(dtype, scale):
+    from educelab.imgproc.editor.util import ndarray_to_qimage
+
+    pixels = [(201, 128), (200, 127), (255, 0), (42, 255), (128, 128), (0, 64)]
+    image = (np.array(pixels).reshape(2, 3, 2) * scale).astype(dtype)
+    preview = ndarray_to_qimage(image)
+
+    assert (preview.width(), preview.height()) == (3, 2)
+    assert [
+        preview.pixelColor(x, y).getRgb()
+        for y in range(preview.height())
+        for x in range(preview.width())
+    ] == [
+        (101, 101, 101, 128),
+        (100, 100, 100, 127),
+        (0, 0, 0, 0),
+        (42, 42, 42, 255),
+        (64, 64, 64, 128),
+        (0, 0, 0, 64),
+    ]
