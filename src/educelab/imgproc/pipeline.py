@@ -8,7 +8,7 @@ from functools import partial
 from educelab.cmdparse import parse, parse_parameter_list
 from numpy.typing import ArrayLike
 
-from .adjust import brightness_contrast, exposure, shadows, shadows_highlights
+from .adjust import brightness_contrast, exposure, shadows, shadows_highlights, tone
 from .correction import gamma_correction, normalize
 from .enhance import clahe, clip, curves, dstretch, stretch, stretch_percentile
 from .filters import sharpen
@@ -30,6 +30,9 @@ _fn_map = {
     "shadows": shadows,
     "shadows-highlights": shadows_highlights,
     "sharpen": sharpen,
+    "tone": tone,
+    "tone-global": partial(tone, local=False),
+    "tone-srgb": partial(tone, encoding="srgb"),
     "stretch": stretch,
     "pstretch": stretch_percentile,
 }
@@ -59,6 +62,14 @@ def commands_description() -> str:
     \t\t\tAdjust shadows and highlights
     -sharpen{=RADIUS{,AMOUNT}}
     \t\t\tUnsharp masking filter
+    -tone=BLACKS{,SHADOWS{,HIGHLIGHTS{,WHITES{,BLACK,PIVOT,WHITE}}}}
+    \t\t\tCamera Raw-style tone controls for linear-light input; 1.0
+    \t\t\tmatches Camera Raw's 100. BLACK,PIVOT,WHITE fix the tone points
+    \t\t\t(default: from the image).
+    -tone-global=BLACKS{,SHADOWS{,HIGHLIGHTS{,WHITES{,BLACK,PIVOT,WHITE}}}}
+    \t\t\tAs -tone, with shadows/highlights as a global curve (faster)
+    -tone-srgb=BLACKS{,SHADOWS{,HIGHLIGHTS{,WHITES{,BLACK,PIVOT,WHITE}}}}
+    \t\t\tAs -tone, for sRGB-encoded input
     -stretch=MIN,MAX
     \t\t\tLinear contrast stretch to absolute values
     -pstretch=MIN,MAX
@@ -148,6 +159,26 @@ class Parsers:
         defaults = {"radius": 1.0, "amount": 1.0}
         parsed = parse_parameter_list(val, ["radius", "amount"], [float, float])
         return defaults | parsed
+
+    @staticmethod
+    def tone(sep, val):
+        defaults = {"blacks": 0.0, "shadows": 0.0, "highlights": 0.0, "whites": 0.0}
+        parsed = parse_parameter_list(
+            val,
+            ["blacks", "shadows", "highlights", "whites", "black", "pivot", "white"],
+            [float] * 7,
+            num_required=1,
+            mode="+",
+        )
+        points = [parsed.pop(k) for k in ("black", "pivot", "white") if k in parsed]
+        if points and len(points) != 3:
+            raise ValueError("-tone needs all of BLACK,PIVOT,WHITE to set tone points")
+        if points:
+            parsed["tone_points"] = tuple(points)
+        return defaults | parsed
+
+    tone_global = tone
+    tone_srgb = tone
 
     @staticmethod
     def stretch(sep, val):

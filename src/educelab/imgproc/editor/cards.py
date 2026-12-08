@@ -3,6 +3,7 @@ from functools import partial
 from PySide6.QtCore import Signal
 from PySide6.QtGui import QPalette, Qt
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -337,9 +338,9 @@ class HighlightsShadowsCard(BaseCard):
 
         adv_layout.addWidget(QLabel("Sigma"))
         self.sigma = LabeledDoubleSlider(Qt.Orientation.Horizontal)
-        self.sigma.slider.setRange(0.05, 5)
+        self.sigma.slider.setRange(0.05, 100)
         self.sigma.slider.setInterval(0.05)
-        self.sigma.slider.setValue(1)
+        self.sigma.slider.setValue(25)
         self.sigma.doubleValueChanged.connect(lambda x: self.settingsChanged.emit())
         adv_layout.addWidget(self.sigma)
 
@@ -377,6 +378,57 @@ class DStretchCard(BaseCard):
         return partial(imgproc.dstretch, mode=self._mode.currentData())
 
 
+class ToneCard(BaseCard):
+    """Blacks/shadows/highlights/whites tone controls, calibrated to the
+    Photoshop Camera Raw basic panel (1.0 here is 100 there)."""
+
+    _SLIDERS = (
+        ("Blacks", "blacks"),
+        ("Shadows", "shadows"),
+        ("Highlights", "highlights"),
+        ("Whites", "whites"),
+    )
+
+    def __init__(self, parent=None):
+        super().__init__("Tone", parent)
+        self.setMinimumHeight(480)
+        self.setMaximumHeight(480)
+
+        ctrls = QGroupBox("Tone")
+        ctrls_layout = QVBoxLayout()
+        ctrls.setLayout(ctrls_layout)
+        self.layout().addWidget(ctrls)
+
+        self._sliders = {}
+        for label, key in self._SLIDERS:
+            ctrls_layout.addWidget(QLabel(label))
+            slider = LabeledDoubleSlider(Qt.Orientation.Horizontal)
+            slider.slider.setRange(-1, 1)
+            slider.slider.setInterval(0.01)
+            slider.slider.setValue(0)
+            slider.doubleValueChanged.connect(lambda x: self.settingsChanged.emit())
+            ctrls_layout.addWidget(slider)
+            self._sliders[key] = slider
+
+        self._local = QCheckBox("Preserve local detail")
+        self._local.setChecked(True)
+        self._local.toggled.connect(lambda x: self.settingsChanged.emit())
+        ctrls_layout.addWidget(self._local)
+
+        self._linear = QCheckBox("Linear input")
+        self._linear.setChecked(True)
+        self._linear.toggled.connect(lambda x: self.settingsChanged.emit())
+        ctrls_layout.addWidget(self._linear)
+
+    @property
+    def apply_function(self):
+        kwargs = {k: s.value() for k, s in self._sliders.items()}
+        encoding = "linear" if self._linear.isChecked() else "srgb"
+        return partial(
+            imgproc.tone, local=self._local.isChecked(), encoding=encoding, **kwargs
+        )
+
+
 _adjustments_menu = {
     "Adjust": {
         "Brightness": partial(
@@ -387,6 +439,7 @@ _adjustments_menu = {
         ),
         "Exposure": partial(DoubleSliderCard, "Exposure", imgproc.exposure, -5, 5, 0.1),
         "Highlights/Shadows": HighlightsShadowsCard,
+        "Tone": ToneCard,
         "Shadows": partial(DoubleSliderCard, "Shadows", imgproc.shadows, -100, 100, 1),
     },
     "Correction": {},
